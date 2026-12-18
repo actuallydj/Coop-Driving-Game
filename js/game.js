@@ -43,14 +43,15 @@ const Game = (function () {
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (S && S.phase !== 'over' && (e.code.startsWith('Arrow') || e.code === 'Space')) e.preventDefault();
+    if (S && S.phase === 'podium') { if (!e.repeat && ['Space', 'Enter', 'Escape', 'NumpadEnter'].includes(e.code)) S.podT = Podium.DURATION; return; }
     if (S && (e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) setPaused(!S.paused);
     if (S && S.phase === 'intro' && !S.paused && !e.repeat && ['Space', 'Enter', 'KeyW', 'ArrowUp', 'NumpadEnter'].includes(e.code)) S.introT = 0;
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
-  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (S && S.phase !== 'over') setPaused(true); });
+  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (S && S.phase !== 'over' && S.phase !== 'podium') setPaused(true); });
 
   function setPaused(p) {
-    if (!S || S.phase === 'over' || S.paused === p) return;
+    if (!S || S.phase === 'over' || S.phase === 'podium' || S.paused === p) return;
     S.paused = p;
     if (p) Sfx.stopRace(); else startAudio();
     if (api.onPause) api.onPause(p);
@@ -86,21 +87,24 @@ const Game = (function () {
         toast: null, rel: {}
       };
     };
+    const drvOf = i => DRIVERS[Math.max(0, Math.min(DRIVERS.length - 1, i | 0))];
     const skinOf = (type, i) => SKINS[type.id][Math.max(0, Math.min(SKINS[type.id].length - 1, i | 0))];
     const humans = [];
     for (let i = 0; i < (duo ? 2 : 1); i++) {
       const type = CAR_TYPES.find(t => t.id === cfg.cars[i]);
       const c = mk(type, skinOf(type, (cfg.skins || [])[i]), duo ? 'PLAYER ' + (i + 1) : 'YOU', humanSlots[i], i);
       c.keymap = duo ? (i ? KEYMAPS.p2duo : KEYMAPS.p1duo) : KEYMAPS.p1solo;
+      c.driver = drvOf((cfg.drivers || [])[i] != null ? cfg.drivers[i] : i);
       humans.push(c); cars.push(c);
     }
     const pool = CAR_TYPES.slice().sort(() => Math.random() - 0.5);
     const names = CPU_NAMES.slice().sort(() => Math.random() - 0.5);
+    const freeDrivers = DRIVERS.filter(d => !humans.some(h => h.driver === d) && !d.special).sort(() => Math.random() - 0.5);
     aiSlots.forEach((slot, i) => {
       const type = pool[i % pool.length], taken = humans.map(h => h.skin.id);
       let sk = skinOf(type, Math.floor(Math.random() * 3));
       if (taken.includes(sk.id)) sk = skinOf(type, (SKINS[type.id].indexOf(sk) + 1) % 3);
-      cars.push(mk(type, sk, names[i], slot, -1));
+      const cpu = mk(type, sk, names[i], slot, -1); cpu.driver = freeDrivers[i % freeDrivers.length]; cars.push(cpu);
     });
 
     S = {
@@ -116,7 +120,7 @@ const Game = (function () {
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
   }
 
-  function stop() { S = null; Sfx.stopRace(); Sfx.startMusic('menu'); }
+  function stop() { S = null; Sfx.stopRace(); Sfx.startMusic('menu'); if (typeof Podium !== 'undefined') Podium.stop(); }
 
   /* ---------- control ---------- */
   const down = (list) => list.some(k => keys[k]);
@@ -352,7 +356,7 @@ const Game = (function () {
       const n = Math.ceil(S.cd);
       if (n < S.lastBeep && n >= 1 && n <= 3) { Sfx.beep(n); S.lastBeep = n; }
       if (S.cd <= 0) { S.phase = 'race'; S.t = 0; Sfx.go(); if (gl3d) Render3D.flash('#ffffff', 0.18); }
-    } else {
+    } else if (S.phase !== 'podium') {
       S.t += dt;
       for (let k = 0; k < 2; k++) {
         for (const c of S.cars) updateCar(c, dt / 2);
@@ -369,7 +373,15 @@ const Game = (function () {
     for (const h of S.humans) if (h.toast) { h.toast.t -= dt; if (h.toast.t <= 0) h.toast = null; }
     if (S.phase === 'over') {
       S.overT += dt;
-      if (S.overT > 3.4 && !S.reported) { S.reported = true; Sfx.stopRace(); if (api.onEnd) api.onEnd(S.results); }
+      if (S.overT > 3.2 && !S.reported) {
+        Sfx.stopRace();
+        const top = standings().slice(0, 3).map((c, i) => ({ place: i + 1, name: c.name, driver: c.driver, type: c.type, skin: c.skin, color: c.color, human: c.human >= 0 }));
+        if (gl3d && Render3D.startPodium(top, S.def)) { S.phase = 'podium'; S.podT = 0; S.podium = top; }
+        else { S.reported = true; if (api.onEnd) api.onEnd(S.results); }
+      }
+    } else if (S.phase === 'podium') {
+      S.podT += dt;
+      if (S.podT >= Podium.DURATION && !S.reported) { S.reported = true; Podium.stop(); if (api.onEnd) api.onEnd(S.results); }
     }
   }
 
@@ -419,6 +431,7 @@ const Game = (function () {
   function render(dt, raw) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    if (S.phase === 'podium') { if (!S.reported) { Render3D.renderPodium(dt); drawPodium(); } return; }
     const duo = S.mode === 'duo';
     const views = duo
       ? [{ x: 0, y: 0, w: W / 2 - 2, h: H, car: S.humans[0] }, { x: W / 2 + 2, y: 0, w: W / 2 - 2, h: H, car: S.humans[1] }]
@@ -442,6 +455,42 @@ const Game = (function () {
     else if (S.phase === 'race' && S.t < 1) bigText('GO!', W / 2, H * 0.42, 150, '#7cff3a', 1 - S.t);
     if (S.phase === 'over') bigText('FINISH', W / 2, H * 0.3, 110, S.def.theme.neon2, Math.min(1, S.overT * 2) * Math.max(0, 1 - (S.overT - 2.4)));
     if (S.phase === 'over' || S.slow > 0) letterbox(Math.min(1, (S.overT || 0) * 2 + (S.slow > 0 ? 1 : 0)));
+  }
+
+  /* lower-third captions + titles over the podium cinematic */
+  function drawPodium() {
+    const inf = Podium.info(); if (!inf) return;
+    const t = inf.t, th = S.def.theme;
+    letterbox(1);
+    const lb = H * 0.09;
+    ctx.save();
+    if (inf.place) {
+      const e = S.podium[inf.place - 1];
+      const st = inf.place === 3 ? 3.2 : inf.place === 2 ? 5.9 : 8.0, en = inf.place === 3 ? 5.9 : inf.place === 2 ? 8.0 : 11.5;
+      const a = Math.min(1, (t - st) * 3) * Math.min(1, (en - t) * 3), sl = (1 - Math.min(1, (t - st) * 2.5)) * 60;
+      if (e && a > 0) {
+        const col = ['#ffd23a', '#cfe3ff', '#ff8a4a'][inf.place - 1], x = Math.max(24, W * 0.06) - sl, y = H - lb - 40;
+        ctx.globalAlpha = a; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = 'rgba(6,3,18,.6)'; ctx.fillRect(x - 12, y - 86, Math.min(560, W * 0.7), 104);
+        ctx.fillStyle = col; ctx.fillRect(x - 12, y - 86, 6, 104);
+        ctx.font = `italic 900 ${Math.min(56, W / 16)}px Orbitron, sans-serif`; ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 18;
+        ctx.fillText(ordinal(inf.place), x + 8, y - 30); ctx.shadowBlur = 0;
+        const w0 = ctx.measureText(ordinal(inf.place)).width;
+        ctx.font = `900 ${Math.min(34, W / 26)}px Orbitron, sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(e.name, x + 26 + w0, y - 32);
+        ctx.font = '600 15px "Segoe UI", system-ui, sans-serif'; ctx.fillStyle = '#d8d0f0';
+        ctx.fillText(e.driver.name.toUpperCase() + '  ·  ' + e.type.name + (inf.place === 1 ? '  ·  WINNER' : ''), x + 10, y + 2);
+      }
+    } else if (t < 3.2) {
+      const a = Math.min(1, t * 2) * Math.min(1, (3.2 - t) * 2);
+      ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '700 15px Orbitron, sans-serif'; ctx.fillStyle = th.neon2; ctx.fillText(S.def.name.toUpperCase() + '  //  PODIUM', W / 2, lb + 40);
+    } else if (t > 12) {
+      const a = Math.min(1, (t - 12) * 2);
+      bigText(S.results && S.results.title || 'FINISH', W / 2, H * 0.22, Math.min(90, W / 11), th.neon2, a);
+    }
+    ctx.restore();
+    ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.font = '700 13px Orbitron, sans-serif'; ctx.fillStyle = '#ffffffa0';
+    ctx.fillText('SPACE / ENTER  SKIP', W - 24, H - lb * 0.4);
   }
 
   function letterbox(k) {

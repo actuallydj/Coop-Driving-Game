@@ -7,7 +7,8 @@ Cyberpunk 3D street racing game (third-person chase camera). Runs fully offline 
 - **Solo:** race against 3 CPU drivers. Finish 1st to win, anything else is a loss.
 - **2 Players:** split screen, 2 humans + 2 CPU drivers. Player 1 = `W A S D` + `Space` drift, Player 2 = arrow keys + `Right Shift`/`Enter` drift.
 - Solo: `W A S D` or arrows, `Space` = handbrake drift. A cinematic flyover plays before each race (`Space`/`Enter` skips).
-- 3 laps, 3 tracks, 5 cars with 4 skins each (3 colourways + an HdM Stuttgart skin). `Esc`/`P` pauses, `M` mutes.
+- 3 laps, 3 tracks, 5 cars with 4 skins each (3 colourways + an HdM Stuttgart skin), plus 10 cyberpunk driver characters to pick from (each player picks their own; CPUs get the rest).
+- After every race: a ~15 s cinematic winners' podium (3rd sulks, 2nd is annoyed, 1st pops the champagne). `Space`/`Enter` skips it. `Esc`/`P` pauses, `M` mutes.
 - Best race time and best lap are stored per track in the browser (`localStorage`). Races themselves are not saved.
 
 ## Tracks
@@ -32,6 +33,8 @@ Cyberpunk 3D street racing game (third-person chase camera). Runs fully offline 
 - `js/lib/three.min.js`: Three.js r128 (local copy, MIT licence)
 - `js/cars.js`: car stats + 2D fallback art
 - `js/cars3d.js`: the 3D car models
+- `js/drivers.js`: driver characters (player skins) with an animatable rig
+- `js/podium3d.js`: the winners' podium cinematic
 - `js/world3d.js`: 3D roads, bridges, tunnels, water, scenery, cinematic camera, effects
 - `js/post.js`: post-processing (bloom, chromatic aberration, vignette, film grain)
 - `js/tracks.js`: the 3 track layouts (with height) + scenery placement

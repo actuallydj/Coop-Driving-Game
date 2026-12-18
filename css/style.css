@@ -155,3 +155,8 @@ tr.me td { background: rgba(0, 229, 255, .1); font-weight: 700; }
 .skin.sel { border-color: var(--sel, var(--cyan)); box-shadow: 0 0 16px var(--sel, var(--cyan)); }
 .skin.special { border-style: dashed; }
 .skin.special span { color: #ff5a78; font-weight: 800; }
+
+/* driver (player skin) chooser */
+.skin.driver { width: 112px; }
+.skin.driver img { height: 124px; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--acc, #8a78d8) 35%, #1a1038), #0a0618 70%); }
+.skin.driver .swatch { height: 90px; }

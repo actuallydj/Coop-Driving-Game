@@ -3,7 +3,7 @@
 
 const Store = {
   key: 'neonCircuit.v1',
-  data: { best: {}, prefs: { p1: 0, p2: 1, s1: 0, s2: 0 } },
+  data: { best: {}, prefs: { p1: 0, p2: 1, s1: 0, s2: 0, d1: 0, d2: 1 } },
   load() {
     try {
       const s = localStorage.getItem(this.key);
@@ -23,7 +23,8 @@ const Store = {
   let mode = 'solo';
   const sel = [Store.data.prefs.p1 | 0, Store.data.prefs.p2 | 0];
   const skinSel = [Store.data.prefs.s1 | 0, Store.data.prefs.s2 | 0];
-  const savePrefs = () => { Object.assign(Store.data.prefs, { p1: sel[0], p2: sel[1], s1: skinSel[0], s2: skinSel[1] }); Store.save(); };
+  const drvSel = [Store.data.prefs.d1 | 0, Store.data.prefs.d2 | 0].map(i => Math.min(DRIVERS.length - 1, i));
+  const savePrefs = () => { Object.assign(Store.data.prefs, { p1: sel[0], p2: sel[1], s1: skinSel[0], s2: skinSel[1], d1: drvSel[0], d2: drvSel[1] }); Store.save(); };
   let lastCfg = null;
 
   function show(id) {
@@ -61,7 +62,7 @@ const Store = {
     box.innerHTML = '';
     const players = mode === 'duo' ? 2 : 1;
     const colors = ['#00e5ff', '#ff2bd6'];
-    $('cars-title').textContent = mode === 'duo' ? 'Choose your cars' : 'Choose your car';
+    $('cars-title').textContent = mode === 'duo' ? 'Choose your drivers & cars' : 'Choose your driver & car';
     for (let p = 0; p < players; p++) {
       if (players > 1) {
         const l = document.createElement('div');
@@ -91,6 +92,22 @@ const Store = {
         row.appendChild(b);
       });
       box.appendChild(row);
+      // driver (player skin) chooser
+      const dl = document.createElement('div'); dl.className = 'prow-label small'; dl.textContent = (players > 1 ? 'Player ' + (p + 1) + ' driver' : 'Driver') + '  -  ' + DRIVERS[drvSel[p]].name;
+      box.appendChild(dl);
+      const drow = document.createElement('div'); drow.className = 'skins drivers';
+      DRIVERS.forEach((d, di) => {
+        const b = document.createElement('button');
+        b.className = 'skin driver' + (drvSel[p] === di ? ' sel' : '') + (d.special ? ' special' : '');
+        b.style.setProperty('--sel', colors[p]); b.style.setProperty('--acc', d.accent);
+        const url = (typeof Drivers !== 'undefined') ? Drivers.preview(d) : null;
+        if (url) { const im = document.createElement('img'); im.src = url; im.alt = d.name; b.appendChild(im); }
+        else { const sw = document.createElement('i'); sw.className = 'swatch'; sw.style.background = `linear-gradient(135deg, ${d.jacket || d.suit}, ${d.accent})`; b.appendChild(sw); }
+        b.insertAdjacentHTML('beforeend', `<span>${d.name}</span>`);
+        b.addEventListener('click', () => { drvSel[p] = di; savePrefs(); buildCars(); });
+        drow.appendChild(b);
+      });
+      box.appendChild(drow);
     }
   }
 
@@ -133,7 +150,8 @@ const Store = {
     lastCfg = {
       mode, track: trackIdx,
       cars: [CAR_TYPES[sel[0]].id, CAR_TYPES[sel[1]].id],
-      skins: [skinSel[0], skinSel[1]]
+      skins: [skinSel[0], skinSel[1]],
+      drivers: [drvSel[0], drvSel[1]]
     };
     show(null); racing(true);
     Game.start(lastCfg);
@@ -188,7 +206,7 @@ const Store = {
   window.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) toggleMute(); });
 
   if (document.fonts && document.fonts.load) {
-    document.fonts.load('900 100px Orbitron').then(() => { if (typeof Cars3D !== 'undefined') Cars3D.clearCache(); }).catch(() => {});
+    document.fonts.load('900 100px Orbitron').then(() => { if (typeof Cars3D !== 'undefined') Cars3D.clearCache(); if (typeof Drivers !== 'undefined') Drivers.clearCache(); }).catch(() => {});
   }
 
   // quick start for testing: index.html?mode=duo&track=1&car=2

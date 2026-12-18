@@ -1178,5 +1178,12 @@ const Render3D = (function () {
     } else renderer.setScissorTest(false);
   }
 
-  return { init, resize, load, setCars, render, skid, puff, spark, flash, aberration, INTRO, postOn: () => (typeof Post !== 'undefined' && Post.enabled()) };
+  /* winners' podium cinematic (own scene, same renderer + post chain) */
+  function startPodium(entries, def) {
+    if (typeof Podium === 'undefined' || typeof Drivers === 'undefined') return false;
+    try { Podium.start(renderer, entries, def); return true; } catch (e) { Podium.stop(); return false; }
+  }
+  function renderPodium(dt) { Podium.update(dt); Podium.render(renderer, W, H, PR); }
+
+  return { init, resize, load, setCars, render, startPodium, renderPodium, skid, puff, spark, flash, aberration, INTRO, postOn: () => (typeof Post !== 'undefined' && Post.enabled()) };
 })();
