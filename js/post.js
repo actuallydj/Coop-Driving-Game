@@ -32,9 +32,9 @@ const Post = (function () {
         void main(){
           vec3 c = texture2D(tDiffuse, vUv).rgb;
           float l = max(c.r, max(c.g, c.b));
-          float k = smoothstep(threshold, threshold + 0.22, l);
+          float k = smoothstep(threshold, threshold + 0.35, l);
           gl_FragColor = vec4(c * k, 1.0);
-        }`, { tDiffuse: { value: null }, threshold: { value: 0.62 } });
+        }`, { tDiffuse: { value: null }, threshold: { value: 0.8 } });
 
       mBlur = mat(`
         uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
@@ -66,7 +66,7 @@ const Post = (function () {
           col.r = texture2D(tScene, uv + off).r;
           col.g = texture2D(tScene, uv).g;
           col.b = texture2D(tScene, uv - off).b;
-          vec3 b = texture2D(tBloom1, uv).rgb * 0.85 + texture2D(tBloom2, uv).rgb * 1.25;
+          vec3 b = texture2D(tBloom1, uv).rgb * 0.7 + texture2D(tBloom2, uv).rgb * 0.6;
           col += b * bloom;
           col = mix(col, flash, flashA);
           col *= clamp(1.0 - vig * rr * 1.35, 0.0, 1.0);

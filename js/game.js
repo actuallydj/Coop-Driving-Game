@@ -2,6 +2,9 @@
 /* Race engine: physics, AI, phases (intro flyover -> countdown -> race -> finish), split screen, audio mix, HUD. */
 
 const LAPS = 3;
+// CPU rivals, named after the CPU Miis from Wii Sports
+const CPU_NAMES = ['MATT', 'SARAH', 'LUCÍA', 'TAKUMI', 'AKIRA', 'HIROMASA', 'RIN', 'SAKURA', 'ELISA', 'CHRIS', 'ABBY', 'STEPH',
+  'THEO', 'TOMMY', 'GABI', 'PIERRE', 'HARU', 'SHINNOSUKE', 'RYAN', 'EMILY', 'VINCENZO', 'ALEX', 'HAYLEY', 'MIYU', 'NELLY', 'SILKE', 'MARISA', 'FRITZ'];
 const KEYMAPS = {
   p1solo: { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], hb: ['Space', 'ShiftLeft', 'ShiftRight'] },
   p1duo: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], hb: ['Space', 'ShiftLeft'] },
@@ -92,11 +95,12 @@ const Game = (function () {
       humans.push(c); cars.push(c);
     }
     const pool = CAR_TYPES.slice().sort(() => Math.random() - 0.5);
+    const names = CPU_NAMES.slice().sort(() => Math.random() - 0.5);
     aiSlots.forEach((slot, i) => {
       const type = pool[i % pool.length], taken = humans.map(h => h.skin.id);
       let sk = skinOf(type, Math.floor(Math.random() * 3));
       if (taken.includes(sk.id)) sk = skinOf(type, (SKINS[type.id].indexOf(sk) + 1) % 3);
-      cars.push(mk(type, sk, 'CPU ' + (i + 1), slot, -1));
+      cars.push(mk(type, sk, names[i], slot, -1));
     });
 
     S = {
@@ -316,7 +320,7 @@ const Game = (function () {
       if (c.human >= 0) { p.level = S.mode === 'duo' ? 0.75 : 1; p.pan = null; }
       else {
         const dx = c.x - ref.x, dy = c.y - ref.y, d = Math.hypot(dx, dy) + (Math.abs(c.h - ref.h) * 2);
-        p.level = 0.5 * Math.pow(Math.max(0, 1 - d / 750), 1.6);
+        p.level = 0.38 * Math.pow(Math.max(0, 1 - d / 750), 1.6);
         p.pan = Math.sin(angDiff(Math.atan2(dy, dx), ref.a)) * Math.min(1, d / 120);
       }
       return p;

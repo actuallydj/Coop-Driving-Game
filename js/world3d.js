@@ -315,8 +315,8 @@ const Render3D = (function () {
   function buildWorld(def, track) {
     const th = def.theme, half = def.width / 2, S = track.samples, N = track.N, L = track.length, stepL = L / N;
     const sc = new T.Scene();
-    const fogCol = new T.Color(th.fog).lerp(new T.Color(th.sky3), 0.25);
-    sc.fog = new T.FogExp2(fogCol, 0.0002);
+    const fogCol = new T.Color(th.fog).lerp(new T.Color(th.sky3), 0.18).lerp(new T.Color(0x04030a), 0.3);
+    sc.fog = new T.FogExp2(fogCol, 0.00026);   // denser, darker haze: neon reads as glowing pockets in the murk
     const dyn = [];
     const mats = {};
     const col = c => new T.Color(c);
@@ -325,7 +325,7 @@ const Render3D = (function () {
       const std = (c, r, m, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, o || {}));
       if (key.startsWith('bld')) {
         const t = windowTex(th.palette[+key.slice(3) % th.palette.length]);
-        return std(0x1c1b2a, 0.45, 0.5, { map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 1.0, envMapIntensity: 0.6 });
+        return std(0x1c1b2a, 0.45, 0.5, { map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.7, envMapIntensity: 0.45 });
       }
       if (key.startsWith('cont')) { const cc = ['#ff6a00', '#2b7bff', '#00b8d4', '#f2c200', '#e0207a', '#3ddc4a', '#c9d0e4']; const c = cc[+key.slice(4) % 7]; return std(c, 0.55, 0.35, { emissive: c, emissiveIntensity: 0.07 }); }
       switch (key) {
@@ -367,10 +367,10 @@ const Render3D = (function () {
       geo.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
       const m = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
       m.renderOrder = -10; skyGrp.add(m);
-      const glow = new T.Sprite(new T.SpriteMaterial({ map: Cars3D.glowTexture(), color: th.sky3, blending: T.AdditiveBlending, fog: false, depthWrite: false, transparent: true }));
+      const glow = new T.Sprite(new T.SpriteMaterial({ map: Cars3D.glowTexture(), color: th.sky3, blending: T.AdditiveBlending, fog: false, depthWrite: false, transparent: true, opacity: 0.3 }));
       glow.scale.set(6000, 6000, 1); glow.position.set(3200, 1200, -7400); skyGrp.add(glow);
-      const moon = new T.Sprite(new T.SpriteMaterial({ map: Cars3D.glowTexture(), color: 0xffffff, fog: false, depthWrite: false, transparent: true, opacity: 0.6 }));
-      moon.scale.set(900, 900, 1); moon.position.set(3200, 1300, -7400); skyGrp.add(moon);
+      const moon = new T.Sprite(new T.SpriteMaterial({ map: Cars3D.glowTexture(), color: 0xffffff, fog: false, depthWrite: false, transparent: true, opacity: 0.3 }));
+      moon.scale.set(700, 700, 1); moon.position.set(3200, 1300, -7400); skyGrp.add(moon);
       const sp = [];
       for (let i = 0; i < 500; i++) {
         const a = Math.random() * 6.283, e = 0.25 + Math.random() * 1.2;
@@ -382,10 +382,10 @@ const Render3D = (function () {
     sc.add(skyGrp);
 
     // ----- lights -----
-    sc.add(new T.HemisphereLight(col(th.sky2), col(th.ground), 0.75));
-    const dl1 = new T.DirectionalLight(col(th.neon), 0.55); dl1.position.set(1, 0.7, 0.4); sc.add(dl1);
-    const dl2 = new T.DirectionalLight(col(th.neon2), 0.5); dl2.position.set(-1, 0.6, -0.5); sc.add(dl2);
-    const dl3 = new T.DirectionalLight(col(th.sky3), 0.35); dl3.position.set(0.6, 0.25, -1); sc.add(dl3);
+    sc.add(new T.HemisphereLight(col(th.sky2).lerp(new T.Color(0x0a1830), 0.5), col(th.ground), 0.5));
+    const dl1 = new T.DirectionalLight(col(th.neon), 0.38); dl1.position.set(1, 0.7, 0.4); sc.add(dl1);
+    const dl2 = new T.DirectionalLight(col(th.neon2), 0.34); dl2.position.set(-1, 0.6, -0.5); sc.add(dl2);
+    const dl3 = new T.DirectionalLight(col(th.sky3), 0.22); dl3.position.set(0.6, 0.25, -1); sc.add(dl3);
 
     const cx = (track.bounds.minX + track.bounds.maxX) / 2, cz = (track.bounds.minY + track.bounds.maxY) / 2;
 
@@ -452,7 +452,7 @@ const Render3D = (function () {
     // ----- road surface (wet, reflective) -----
     {
       const rm = new T.MeshStandardMaterial({
-        map: roadTex(th, half, false), emissiveMap: roadTex(th, half, true), emissive: 0xffffff, emissiveIntensity: 0.55,
+        map: roadTex(th, half, false), emissiveMap: roadTex(th, half, true), emissive: 0xffffff, emissiveIntensity: 0.32,
         roughness: 1, roughnessMap: puddleTex(), metalness: 0.45, envMapIntensity: 1.1
       });
       const road = loft(idxAll, [{ l: -off, y: 0, u: 0 }, { l: off, y: 0, u: 1 }], TILE, rm);
@@ -460,8 +460,8 @@ const Render3D = (function () {
       loft(idxAll, [{ l: -off, y: 0 }, { l: -off, y: -14 }, { l: off, y: -14 }, { l: off, y: 0 }], 80, getMat('deck'));
       loft(idxAll, [{ l: -off + 6, y: -14.4 }, { l: -off + 14, y: -14.4 }], 80, getMat('neonB'));
       loft(idxAll, [{ l: off - 14, y: -14.4 }, { l: off - 6, y: -14.4 }], 80, getMat('neonA'));
-      const wl = new T.MeshStandardMaterial({ map: wallTex(th.neon2, false), emissiveMap: wallTex(th.neon2, true), emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.5, metalness: 0.5, side: T.DoubleSide });
-      const wr = new T.MeshStandardMaterial({ map: wallTex(th.neon, false), emissiveMap: wallTex(th.neon, true), emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.5, metalness: 0.5, side: T.DoubleSide });
+      const wl = new T.MeshStandardMaterial({ map: wallTex(th.neon2, false), emissiveMap: wallTex(th.neon2, true), emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.5, metalness: 0.5, side: T.DoubleSide });
+      const wr = new T.MeshStandardMaterial({ map: wallTex(th.neon, false), emissiveMap: wallTex(th.neon, true), emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.5, metalness: 0.5, side: T.DoubleSide });
       loft(idxAll, [{ l: -off, y: 0, u: 0 }, { l: -off, y: WH, u: 1 }, { l: -off - 7, y: WH, u: 1 }], TILE, wl);
       loft(idxAll, [{ l: off, y: 0, u: 0 }, { l: off, y: WH, u: 1 }, { l: off + 7, y: WH, u: 1 }], TILE, wr);
     }
@@ -747,7 +747,7 @@ const Render3D = (function () {
     {
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(glowPos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(glowCol, 3));
-      const pts = new T.Points(g, new T.PointsMaterial({ size: 130, map: Cars3D.glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true }));
+      const pts = new T.Points(g, new T.PointsMaterial({ size: 70, map: Cars3D.glowTexture(), vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true }));
       pts.frustumCulled = false; sc.add(pts);
     }
 
@@ -965,7 +965,7 @@ const Render3D = (function () {
         const p = new T.Mesh(new T.PlaneGeometry(220, 220), new T.MeshBasicMaterial({ map: tri, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
         p.position.set(Math.cos(i * 2.094) * 260, 0, Math.sin(i * 2.094) * 260); grp.add(p); parts.push(p);
       }
-      const beam = new T.Mesh(new T.CylinderGeometry(30, 160, 420, 24, 1, true), new T.MeshBasicMaterial({ color: th.neon, transparent: true, opacity: 0.08, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+      const beam = new T.Mesh(new T.CylinderGeometry(30, 160, 420, 24, 1, true), new T.MeshBasicMaterial({ color: th.neon, transparent: true, opacity: 0.05, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
       beam.position.y = -200; grp.add(beam);
       dyn.push(t => { grp.rotation.y = t * 0.2; parts.forEach((p, i) => { p.position.y = Math.sin(t * 1.5 + i) * 20; p.rotation.y = -i * 2.094 + Math.PI / 2; }); });
     }
@@ -1014,7 +1014,7 @@ const Render3D = (function () {
     renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     if (T.sRGBEncoding) renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
+    renderer.toneMappingExposure = 0.88;
     renderer.setClearColor(0x05030d, 1);
     if (typeof Post !== 'undefined') Post.init(renderer);
   }
@@ -1172,7 +1172,7 @@ const Render3D = (function () {
     if (tgt) {
       const hc = views[0].car, sp = Math.hypot(hc.vx, hc.vy) / hc.type.maxSpeed;
       Post.finish({
-        bloom: 1.05, ca: 0.0025 + 0.004 * Math.max(0, sp - 0.6) + fx.ca, grain: 0.05, vig: 1.0, time: clock,
+        bloom: 0.55, ca: 0.0009 + 0.0025 * Math.max(0, sp - 0.7) + fx.ca, grain: 0.04, vig: 1.15, time: clock,
         split: views.length > 1, flash: Math.min(0.6, fx.flash), flashColor: fx.flashColor
       });
     } else renderer.setScissorTest(false);

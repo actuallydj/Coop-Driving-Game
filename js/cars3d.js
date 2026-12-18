@@ -307,7 +307,7 @@ const Cars3D = (function () {
       geo.setAttribute('position', new T.Float32BufferAttribute(p, 3));
       geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 0, 1, 1, 0, 1, 1], 2));
       geo.setIndex([0, 1, 2, 1, 3, 2]);
-      const mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ map: beamTexture(), color: 0xfff1d0, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+      const mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ map: beamTexture(), color: 0xfff1d0, transparent: true, opacity: 0.07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
       mesh.frustumCulled = false; g.add(mesh);
     };
     mk(false); mk(true);
