@@ -60,7 +60,8 @@ const Cars3D = (function () {
     const c = new T.Color(color), a = new T.Color(accentColor), gl = new T.Color(glowColor);
     return {
       color: c, accent: a,
-      body: new T.MeshStandardMaterial({ color: c, metalness: 0.6, roughness: 0.3, emissive: c, emissiveIntensity: 0.16 }),
+      body: T.MeshPhysicalMaterial ? new T.MeshPhysicalMaterial({ color: c, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, emissive: c, emissiveIntensity: 0.12, envMapIntensity: 1.25 })
+        : new T.MeshStandardMaterial({ color: c, metalness: 0.6, roughness: 0.3, emissive: c, emissiveIntensity: 0.16 }),
       dark: new T.MeshStandardMaterial({ color: 0x0b0b14, metalness: 0.7, roughness: 0.45 }),
       trim: new T.MeshStandardMaterial({ color: 0x1b1d2b, metalness: 0.8, roughness: 0.35 }),
       glass: new T.MeshStandardMaterial({ color: 0x07182a, metalness: 0.9, roughness: 0.08, emissive: 0x08323f, emissiveIntensity: 0.7 }),
@@ -69,7 +70,9 @@ const Cars3D = (function () {
       white: new T.MeshBasicMaterial({ color: 0xfff6d0 }),
       tail: new T.MeshBasicMaterial({ color: 0x9a0018 }),
       tire: new T.MeshStandardMaterial({ color: 0x07070a, roughness: 0.9 }),
-      rim: new T.MeshBasicMaterial({ color: gl.clone().lerp(new T.Color(0xffffff), 0.35) })
+      rim: new T.MeshBasicMaterial({ color: gl.clone().lerp(new T.Color(0xffffff), 0.35) }),
+      chrome: new T.MeshStandardMaterial({ color: 0xd8dce8, metalness: 1, roughness: 0.12 }),
+      cal: new T.MeshBasicMaterial({ color: 0x3a0a08 })
     };
   }
 
@@ -88,6 +91,9 @@ const Cars3D = (function () {
     spin.add(new T.Mesh(TIRE_GEO[key].tire, m.tire));
     spin.add(new T.Mesh(TIRE_GEO[key].rim, m.rim));
     const sp = new T.Mesh(BOX, m.dark); sp.scale.set(r * 1.25, r * 0.22, w + 0.8); spin.add(sp);
+    const sp2 = new T.Mesh(BOX, m.dark); sp2.scale.set(r * 0.22, r * 1.25, w + 0.8); spin.add(sp2);
+    const cal = new T.Mesh(BOX, m.cal); cal.scale.set(r * 0.42, r * 0.62, 1.2); cal.position.set(-r * 0.36, r * 0.1, (z >= 0 ? 1 : -1) * (w / 2 + 0.7)); steer.add(cal);
+    ud.calMat = m.cal;
     g.add(steer);
     ud.wheels.push({ steer, spin, front, r });
   }
@@ -234,12 +240,88 @@ const Cars3D = (function () {
     const top = new T.Mesh(geo, mat); top.position.set(tp.x, tp.y, 0); g.add(top);
   }
 
+  /* ---------- extra detail per model: LED strips, vents, diffusers, exhausts, lights ---------- */
+  const CYLX = new T.CylinderGeometry(1, 1, 1, 10).rotateZ(Math.PI / 2);
+  const DETAIL = {
+    hyper(g, ud, m) {
+      box(g, m.neonA, 24.2, 8.3, 0, 1.2, 0.8, 14);                          // LED eyebrow
+      box(g, m.dark, -8, 7.2, 10.6, 9, 3.2, 0.8); box(g, m.dark, -8, 7.2, -10.6, 9, 3.2, 0.8);   // side intakes
+      for (let i = -1.5; i <= 1.5; i++) box(g, m.dark, -25, 3, i * 5, 6, 2.2, 0.8);          // diffuser fins
+      box(g, m.dark, -4, 14.6, 0, 9, 1.6, 4);                                // roof scoop
+      box(g, m.tail, -27.6, 11.2, 0, 0.6, 0.6, 19);                          // full-width light bar
+      for (const z of [-4, 4]) { const e = part(g, CYLX, m.chrome, -28, 5, z, 2, 1.6, 1.6); ud.tips.push(e); }
+    },
+    sports(g, ud, m) {
+      box(g, m.neonA, 21.5, 7.9, 0, 1.2, 0.7, 15);
+      for (let i = 0; i < 4; i++) box(g, m.dark, 13 - i * 2.2, 9.6, 0, 1, 0.4, 9, 0, 0, 0.2);     // hood vents
+      box(g, m.dark, 6, 11, 10.5, 3, 1.6, 2.4); box(g, m.dark, 6, 11, -10.5, 3, 1.6, 2.4);         // mirrors
+      for (let i = -1.5; i <= 1.5; i++) box(g, m.dark, -22.5, 3.2, i * 4.6, 5, 2, 0.7);
+      for (const z of [-6, -3.6, 3.6, 6]) { const e = part(g, CYLX, m.chrome, -24.8, 5, z, 1.6, 1.1, 1.1); ud.tips.push(e); }
+    },
+    suv(g, ud, m) {
+      box(g, m.trim, -8, 26.6, 0, 22, 4, 14);                                 // roof cargo pod
+      box(g, m.neonA, -8, 28.7, 0, 22.4, 0.5, 14.4);
+      box(g, m.dark, -20, 30, 9, 0.6, 12, 0.6);                               // antenna
+      box(g, m.dark, 0, 5.5, 13.4, 26, 1.2, 3);  box(g, m.dark, 0, 5.5, -13.4, 26, 1.2, 3);          // side steps
+      part(g, new T.CylinderGeometry(6.5, 6.5, 4, 16).rotateZ(Math.PI / 2), m.tire, -28.2, 14, 0);    // spare wheel
+      for (let i = -3; i <= 3; i++) box(g, m.chrome, 25.6, 11.5, i * 2.4, 0.6, 3.6, 0.8);             // grille
+      box(g, m.white, 26.2, 6.5, 9, 1, 1.4, 3); box(g, m.white, 26.2, 6.5, -9, 1, 1.4, 3);            // fog lamps
+      for (const z of [-5, 5]) { const e = part(g, CYLX, m.chrome, -27, 5, z, 1.6, 1.3, 1.3); ud.tips.push(e); }
+    },
+    bike(g, ud, m) {
+      const e = part(g, CYLX, m.chrome, -16, 9, 2.8, 9, 1.4, 1.4); ud.tips.push(e);               // exhaust
+      box(g, m.neonA, 11, 23, 0, 0.6, 1.4, 4);                                                     // dash glow
+      box(g, m.tail, -22.6, 12.5, 0, 1, 1, 4);                                                     // fender light
+      part(g, new T.CylinderGeometry(4.8, 4.8, 0.6, 16).rotateX(Math.PI / 2), m.chrome, 14, 8.5, 2.2);   // brake disc
+    },
+    truck(g, ud, m) {
+      for (let i = -3; i <= 3; i++) box(g, m.chrome, 34.6, 16, i * 3, 0.6, 7, 1.2);                // grille bars
+      for (let i = -2; i <= 2; i++) box(g, m.white, 23.5, 31.2, i * 4.6, 1.6, 1.6, 2.6);           // roof light bar
+      part(g, new T.CylinderGeometry(1.2, 1.8, 7, 8).rotateZ(Math.PI / 2), m.chrome, 20, 31.5, 9.5);   // air horns
+      part(g, new T.CylinderGeometry(1.2, 1.8, 7, 8).rotateZ(Math.PI / 2), m.chrome, 20, 31.5, -9.5);
+      part(g, CYLX, m.chrome, 0, 7, 13.2, 14, 4, 4); part(g, CYLX, m.chrome, 0, 7, -13.2, 14, 4, 4);  // fuel tanks
+      box(g, m.dark, -38.5, 5, 12, 0.6, 7, 5); box(g, m.dark, -38.5, 5, -12, 0.6, 7, 5);           // mud flaps
+      box(g, m.tail, -39.3, 32.5, 0, 0.6, 1.2, 26);                                                // top marker lights
+      ud.tips.push(part(g, new T.CylinderGeometry(1.9, 1.9, 0.6, 8), m.neonA, 9, 45.2, 12.5));
+      ud.tips.push(part(g, new T.CylinderGeometry(1.9, 1.9, 0.6, 8), m.neonA, 9, 45.2, -12.5));
+    }
+  };
+
+  /* soft volumetric headlight beams: two crossed additive fans */
+  let beamTexC = null;
+  function beamTexture() {
+    return beamTexC || (beamTexC = ctex(128, 64, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'destination-in';
+      const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.5, 'rgba(0,0,0,1)'); v.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = v; g.fillRect(0, 0, w, h);
+    }));
+  }
+  function beams(g, type) {
+    const L = 230, x0 = type.len / 2 - 1, w0 = type.wid * 0.55, w1 = type.wid * 3.4, y = type.id === 'truck' ? 13 : type.id === 'bike' ? 18 : 7;
+    const mk = (vertical) => {
+      const geo = new T.BufferGeometry();
+      const p = vertical ? [x0, y - w0 * 0.3, 0, x0, y + w0 * 0.3, 0, x0 + L, y - w1 * 0.35, 0, x0 + L, y + w1 * 0.25, 0]
+        : [x0, y, -w0 / 2, x0, y, w0 / 2, x0 + L, y - 4, -w1 / 2, x0 + L, y - 4, w1 / 2];
+      geo.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+      geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 0, 1, 1, 0, 1, 1], 2));
+      geo.setIndex([0, 1, 2, 1, 3, 2]);
+      const mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ map: beamTexture(), color: 0xfff1d0, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+      mesh.frustumCulled = false; g.add(mesh);
+    };
+    mk(false); mk(true);
+  }
+
   function build(type, skin, human) {
-    const g = new T.Group(), ud = { wheels: [], tailMat: null, flame: null, spot: null, roll: 0, pitch: 0, spin: 0 };
+    const g = new T.Group(), ud = { wheels: [], tailMat: null, flame: null, spot: null, roll: 0, pitch: 0, spin: 0, tips: [], calMat: null };
     const color = skin.hud;
     const m = materials(skin.body, skin.accent, skin.hud);
     BUILD[type.id](g, ud, m);
+    if (DETAIL[type.id]) DETAIL[type.id](g, ud, m);
     addDecals(g, type, skin);
+    beams(g, type);
+    ud.tipMat = m.neon; ud.chrome = m.chrome;
     // underglow + blob shadow + boost flame
     const ug = new T.Mesh(new T.PlaneGeometry(type.len * 1.6, type.wid * 2.1).rotateX(-Math.PI / 2),
       new T.MeshBasicMaterial({ map: glowTexture(), color, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.85 }));
@@ -273,6 +355,8 @@ const Cars3D = (function () {
       if (w.front) w.steer.rotation.y = -c.steer * 0.5;
     }
     if (ud.tailMat) ud.tailMat.color.set(c.braking ? 0xff3050 : 0x9a0018);
+    if (ud.calMat) { const heat = c.braking ? Math.min(1, Math.hypot(c.vx, c.vy) / 400) : 0; ud.heat = (ud.heat || 0) + (heat - (ud.heat || 0)) * Math.min(1, dt * (heat > (ud.heat || 0) ? 3 : 0.8)); ud.calMat.color.setRGB(0.23 + ud.heat * 0.77, 0.04 + ud.heat * 0.4, 0.03 + ud.heat * 0.05); }
+    for (const tp of ud.tips) tp.material = c.boostT > 0 ? ud.tipMat : ud.chrome;
     if (ud.flame) {
       ud.flame.visible = c.boostT > 0;
       if (ud.flame.visible) ud.flame.scale.set(0.8 + Math.random() * 0.7, 1, 1);

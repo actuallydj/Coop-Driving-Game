@@ -28,7 +28,7 @@ const CAR_TYPES = [
   },
   {
     id: 'truck', name: 'Truck', tag: 'Slow to start, but bulldozes the competition.',
-    maxSpeed: 450, accel: 250, turn: 1.8, grip: 6, brake: 640, mass: 3.2, offroad: 0.8,
+    maxSpeed: 475, accel: 285, turn: 2.05, grip: 6, brake: 640, mass: 3.2, offroad: 0.8,
     radius: 21, len: 66, wid: 28,
     ui: { 'Top speed': 2, 'Acceleration': 1, 'Handling': 1, 'Weight': 5, 'Off-road': 4 }
   }

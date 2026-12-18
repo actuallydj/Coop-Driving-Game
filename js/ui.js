@@ -129,7 +129,7 @@ const Store = {
 
   /* ---------- flow ---------- */
   function startRace(trackIdx) {
-    Sfx.init(); Sfx.startMusic();
+    Sfx.init(); Sfx.select();
     lastCfg = {
       mode, track: trackIdx,
       cars: [CAR_TYPES[sel[0]].id, CAR_TYPES[sel[1]].id],
@@ -161,8 +161,8 @@ const Store = {
 
   function toMenu() { Game.stop(); racing(false); show('screen-title'); }
 
-  $('btn-solo').onclick = () => { Sfx.init(); Sfx.startMusic(); mode = 'solo'; buildCars(); show('screen-cars'); };
-  $('btn-duo').onclick = () => { Sfx.init(); Sfx.startMusic(); mode = 'duo'; buildCars(); show('screen-cars'); };
+  $('btn-solo').onclick = () => { Sfx.init(); Sfx.startMusic('menu'); mode = 'solo'; buildCars(); show('screen-cars'); };
+  $('btn-duo').onclick = () => { Sfx.init(); Sfx.startMusic('menu'); mode = 'duo'; buildCars(); show('screen-cars'); };
   $('btn-reset').onclick = () => { if (confirm('Delete all best times?')) Store.reset(); };
   $('cars-back').onclick = () => show('screen-title');
   $('cars-next').onclick = () => { buildTracks(); show('screen-tracks'); };
@@ -173,6 +173,14 @@ const Store = {
   $('res-again').onclick = () => { show(null); Game.restart(); };
   $('res-tracks').onclick = () => { Game.stop(); racing(false); buildTracks(); show('screen-tracks'); };
   $('res-menu').onclick = toMenu;
+
+  // UI sounds: soft tick on hover, click on press (only once audio is unlocked)
+  let lastHover = null;
+  document.addEventListener('mouseover', e => {
+    const b = e.target.closest && e.target.closest('button, .card, .skin');
+    if (b && b !== lastHover && !Game.active()) { lastHover = b; Sfx.hover(); }
+  });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button, .skin')) Sfx.select(); });
 
   const mute = $('mute');
   function toggleMute() { mute.textContent = 'SOUND: ' + (Sfx.toggleMute() ? 'OFF' : 'ON'); }

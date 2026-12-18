@@ -17,69 +17,72 @@ function mulberry32(a) {
   };
 }
 
-/* Figure-8 style loop: the second pass crosses OVER the first one (bridge / underpass). */
-function lemniscate(o) {
-  const pts = [], c = Math.cos(o.rot), s = Math.sin(o.rot);
-  for (let i = 0; i < o.n; i++) {
-    const t = o.t0 + i / o.n * Math.PI * 2;
-    const att = Math.pow(Math.sin(2 * t), 2);
-    const x = o.a * Math.cos(t) + o.wig * att * Math.sin(o.k * t);
-    const y = o.b * Math.sin(t) * Math.cos(t) + o.wig * att * Math.cos(o.k * t + 1);
-    let bump = Math.max(0, 1 - Math.abs(angDiff(t, 1.5 * Math.PI)) / o.hw);
-    bump = bump * bump * (3 - 2 * bump);
-    const h = o.H * bump + o.U * att * (0.5 + 0.5 * Math.sin(3 * t + (o.ph || 0)));
-    pts.push([x * c - y * s, x * s + y * c, h]);
+/* Point-in-polygon for water areas */
+function inPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
   }
-  return pts;
+  return inside;
+}
+function distToPoly(x, y, poly) {
+  let m = 1e18;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const ax = poly[j][0], ay = poly[j][1], bx = poly[i][0], by = poly[i][1];
+    const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    m = Math.min(m, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+  }
+  return m;
 }
 
+/* The three circuits were designed as closed polygons with filleted corners and validated offline:
+   no flat self-overlaps, >= 87 units clearance at every crossing, max grade ~11 %, min corner radius >= 120. */
 const TRACKS = [
   {
-    id: 'downtown', name: 'Neon Downtown', stars: 2, decor: 'city', width: 150,
-    desc: 'Rain-soaked megacity. Chicanes between neon towers, a sky-bridge flyover that crosses over the road you just drove, and a pitch-black underpass.',
+    id: 'kabuki', name: 'Kabuki Nights', stars: 2, decor: 'city', width: 150,
+    desc: 'Watson after midnight. A neon viaduct flies over the start straight and the market loop, a megablock tunnel, two canal bridges and a bay interchange.',
     theme: {
-      sky1: '#12033a', sky2: '#6a1070', sky3: '#ff4a8a', fog: '#3a0f5a', neon: '#ff2bd6', neon2: '#00e5ff', asphalt: '#1a1824',
-      accent: '#fcee09', ground: '#0b0816', grid: '#7a3cff', hazard: '#fcee09', rain: '#cfe8ff',
-      palette: ['#ff2bd6', '#00e5ff', '#fcee09', '#ff6a30'],
-      signs: ['NOODLE BAR', 'CYBERDOC', 'NEO BANK', 'HYPER LINE', 'VOID TV', 'CHROME & CO', 'ネオン', 'サイバー']
+      sky1: '#0b0220', sky2: '#3d0b5e', sky3: '#ff2a6d', fog: '#2a0b4a', neon: '#ff2a6d', neon2: '#05d9e8', asphalt: '#17151f',
+      accent: '#fcee09', ground: '#0a0814', grid: '#7a3cff', hazard: '#fcee09', rain: '#cfe8ff',
+      water: '#031722', waterGlow: '#05d9e8',
+      palette: ['#ff2a6d', '#05d9e8', '#fcee09', '#ff6a30', '#b24dff'],
+      signs: ['NOODLE BAR', 'CYBERDOC', 'NEO BANK', 'BRAINDANCE', 'VOID TV', 'CHROME & CO', 'ネオン', 'サイバー', '歌舞伎', 'RIPPERDOC'],
+      holo: 'koi'
     },
-    pts: lemniscate({ a: 1950, b: 1300, n: 52, wig: 150, k: 6, H: 88, U: 26, t0: 0.55, rot: 0, hw: 0.8 }),
-    boosts: [{ u: 0.05, off: 0 }, { u: 0.3, off: 0.3 }, { u: 0.45, off: -0.3 }, { u: 0.9, off: 0.2 }],
-    tunnels: [{ a: 0.345, b: 0.42 }],
-    gantries: [0.07, 0.25, 0.47, 0.84, 0.95]
+    pts: [[-764,0,0],[-520,0,0],[-275,0,0],[-35,0,0],[205,0,0],[445,0,0],[685,0,0],[912,-76,0],[1132,-30,0],[1360,0,0],[1529,150,0],[1530,381,1],[1529,625,17],[1368,765,33],[1125,765,49],[878,765,64],[630,759,77],[510,583,85],[510,334,93],[510,87,95],[510,-153,95],[510,-394,95],[510,-636,95],[510,-883,85],[505,-1130,68],[344,-1274,47],[106,-1275,24],[-128,-1275,15],[-329,-1165,8],[-340,-935,1],[-340,-698,0],[-216,-511,0],[27,-510,0],[269,-510,0],[511,-510,0],[753,-510,0],[995,-521,0],[1105,-721,0],[1105,-964,0],[1105,-1208,0],[1105,-1451,0],[1104,-1695,0],[950,-1866,0],[709,-1870,0],[469,-1870,0],[228,-1870,0],[-12,-1870,0],[-253,-1870,0],[-493,-1870,0],[-733,-1870,0],[-974,-1870,0],[-1214,-1870,0],[-1449,-1833,0],[-1530,-1614,0],[-1530,-1372,0],[-1499,-1138,0],[-1437,-921,0],[-1530,-714,0],[-1530,-465,0],[-1530,-216,0],[-1414,-17,0],[-1172,0,0],[-927,0,0]],
+    water: [[[-1062,-2805],[-808,-2805],[-808,1615],[-1062,1615]],[[212,357],[1105,323],[2040,382],[2252,1020],[1870,1615],[425,1658],[85,1020]]],
+    tunnels: [{"a":0.6873,"b":0.7357}]
   },
   {
-    id: 'harbor', name: 'Chrome Harbor', stars: 2, decor: 'harbor', width: 170,
-    desc: 'A container port at night. Climb the cable-stayed sea bridge, dive through a cargo tunnel and fight three savage hairpins under giant gantry cranes.',
+    id: 'pacifica', name: 'Pacifica Bay', stars: 2, decor: 'harbor', width: 170,
+    desc: 'Sunset over the bay. Corkscrew up the spiral ramp, soar across the cable-stayed sea bridge, then thread the container yard and the cargo tunnel.',
     theme: {
-      sky1: '#020a1c', sky2: '#06345a', sky3: '#ff7a3a', fog: '#0a3050', neon: '#00e5ff', neon2: '#ff7a1a', asphalt: '#121c28',
-      accent: '#ffffff', ground: '#07121e', grid: '#2b7bff', hazard: '#ffb000', rain: '#bfe8ff',
+      sky1: '#0a0c2a', sky2: '#4a1850', sky3: '#ff8a3a', fog: '#2a1636', neon: '#00e5ff', neon2: '#ff7a1a', asphalt: '#121a26',
+      accent: '#ffffff', ground: '#080f1a', grid: '#2b7bff', hazard: '#ffb000', rain: '#bfe8ff',
+      water: '#04162c', waterGlow: '#ff7a1a',
       palette: ['#00e5ff', '#ff7a1a', '#2b7bff', '#ff2bd6'],
-      signs: ['PORT 07', 'CARGO ONLY', 'TIDE CORP', 'DOCK 12', 'SHIPYARD', 'HARBOR CTRL', '港', 'ミナト']
+      signs: ['PORT 07', 'CARGO ONLY', 'TIDE CORP', 'DOCK 12', 'SHIPYARD', 'HARBOR CTRL', '港', 'ミナト', 'MILITECH', 'NO DIVING'],
+      holo: 'ring'
     },
-    pts: [[0, 0, 0], [800, 60, 30], [1600, -90, 150], [2300, 0, 150], [2950, 310, 95], [2250, 640, 20], [1600, 640, 0],
-      [1100, 520, 0], [600, 680, 0], [250, 620, 0], [-260, 900, 0], [300, 1220, 0], [1000, 1280, 0], [1500, 1150, 0],
-      [2000, 1280, 0], [2350, 1220, 0], [2950, 1510, 0], [2250, 1840, 0], [1500, 1850, 0], [1100, 1720, 0],
-      [700, 1870, 0], [0, 1800, 0], [-600, 1820, 0], [-1000, 1500, 0], [-1050, 900, 0], [-1000, 300, 0],
-      [-700, -200, 0], [-300, -100, 0]],
-    boosts: [{ u: 0.03, off: 0 }, { u: 0.33, off: 0.25 }, { u: 0.5, off: -0.25 }, { u: 0.78, off: 0 }],
-    tunnels: [{ a: 0.455, b: 0.515 }],
-    gantries: [0.34, 0.56, 0.66, 0.74, 0.87, 0.96],
-    towers: true
+    pts: [[-1084,0,0],[-840,0,0],[-596,0,0],[-352,0,0],[-108,0,0],[136,0,0],[381,0,0],[606,-56,0],[648,-288,12],[606,-520,34],[378,-576,52],[150,-520,70],[108,-285,89],[108,-38,100],[108,207,108],[108,451,116],[108,697,127],[108,942,134],[108,1184,130],[108,1424,110],[108,1667,88],[108,1916,68],[214,2105,50],[456,2124,27],[698,2124,7],[940,2124,0],[1174,2089,0],[1231,1859,0],[1422,1764,0],[1666,1752,0],[1764,1545,0],[1764,1304,0],[1764,1063,0],[1764,822,0],[1764,580,0],[1764,339,0],[1764,98,0],[1764,-143,0],[1764,-385,0],[1764,-626,0],[1764,-867,0],[1652,-1069,0],[1410,-1080,0],[1169,-1080,0],[928,-1080,0],[687,-1080,0],[445,-1080,0],[204,-1080,0],[-37,-1080,0],[-278,-1080,0],[-520,-1080,0],[-761,-1080,0],[-1001,-1059,0],[-1080,-837,0],[-1086,-607,0],[-1286,-504,0],[-1532,-503,0],[-1656,-317,0],[-1637,-89,0],[-1429,0,0]],
+    water: [[[-2088,324],[936,302],[1440,504],[1476,1512],[792,1692],[-432,1800],[-2088,1872]]],
+    tunnels: [{"a":0.5278,"b":0.5779}]
   },
   {
-    id: 'toxic', name: 'Toxic Spire', stars: 3, decor: 'toxic', width: 140,
-    desc: 'A leaking reactor district. Relentless snaking bends, a pipe-bridge flyover high above the acid and a collapsed-pipe tunnel. No place to rest.',
+    id: 'badlands', name: 'Badlands Refinery', stars: 3, decor: 'toxic', width: 145,
+    desc: 'A knotted desert highway. Three flyovers, so you dive under the road you just flew over. Dam bridges across an acid lake and a canyon tunnel.',
     theme: {
-      sky1: '#08020f', sky2: '#2a0a30', sky3: '#7cff3a', fog: '#1d0a2a', neon: '#7cff3a', neon2: '#ff6a00', asphalt: '#171219',
-      accent: '#b24dff', ground: '#0b0710', grid: '#5b2f80', hazard: '#ff6a00', rain: '#d8ffc0',
+      sky1: '#10061a', sky2: '#4a1f2a', sky3: '#ff8a3a', fog: '#3a1a22', neon: '#7cff3a', neon2: '#ff6a00', asphalt: '#19131a',
+      accent: '#b24dff', ground: '#120b0c', grid: '#5b2f50', hazard: '#ff6a00', rain: '#ffd8b0',
+      water: '#0b2a08', waterGlow: '#7cff3a',
       palette: ['#7cff3a', '#ff6a00', '#b24dff', '#00e5ff'],
-      signs: ['DANGER', 'REACTOR 3', 'NO ENTRY', 'BIOHAZARD', 'CLEANUP', 'MELTDOWN', '危険', '立入禁止']
+      signs: ['DANGER', 'REACTOR 3', 'NO ENTRY', 'BIOHAZARD', 'CLEANUP', 'MELTDOWN', '危険', '立入禁止', 'BIOTECHNICA', 'PETROCHEM'],
+      holo: 'warning'
     },
-    pts: lemniscate({ a: 1400, b: 1950, n: 56, wig: 120, k: 6, H: 118, U: 40, t0: 0.3, rot: 0.55, hw: 0.85, ph: 1 }),
-    boosts: [{ u: 0.03, off: 0 }, { u: 0.2, off: 0.2 }, { u: 0.55, off: -0.2 }, { u: 0.9, off: 0.1 }],
-    tunnels: [{ a: 0.27, b: 0.335 }],
-    gantries: [0.1, 0.4, 0.8, 0.93]
+    pts: [[-466,388,31],[-585,177,58],[-679,-44,80],[-747,-272,88],[-786,-500,88],[-794,-736,88],[-728,-965,85],[-800,-1194,81],[-697,-1381,74],[-514,-1524,66],[-351,-1691,57],[-137,-1784,47],[97,-1792,38],[315,-1714,28],[495,-1569,20],[632,-1381,12],[724,-1169,6],[778,-938,2],[796,-699,0],[781,-462,0],[737,-234,0],[666,-7,9],[567,213,32],[444,422,58],[299,614,80],[135,785,88],[-44,933,88],[-249,1048,88],[-450,1150,85],[-625,1293,81],[-854,1224,74],[-1087,1219,66],[-1307,1140,56],[-1490,996,47],[-1607,794,37],[-1641,564,28],[-1600,335,19],[-1499,123,11],[-1357,-62,5],[-1180,-222,1],[-979,-354,0],[-763,-457,0],[-541,-530,0],[-308,-578,11],[-67,-599,35],[175,-593,62],[413,-560,82],[642,-500,88],[853,-408,88],[1064,-305,88],[1284,-256,85],[1350,-26,80],[1507,142,73],[1606,353,65],[1641,582,56],[1601,810,46],[1479,1009,36],[1292,1149,27],[1069,1222,18],[833,1236,11],[600,1200,5],[372,1122,1],[158,1010,0],[-37,871,0],[-210,712,1],[-366,531,14]],
+    water: [[[-700,-300],[100,-700],[900,-300],[1000,500],[300,900],[-600,600]]],
+    tunnels: [{"a":0.8137,"b":0.8655}]
   }
 ];
 
@@ -135,10 +138,38 @@ function buildTrack(def) {
   const track = { samples, N, length: L, path, bounds: { minX, minY, maxX, maxY } };
   const idxOfU = u => { let b = 0, bd = 1e9; for (let k = 0; k < N; k++) { const d = Math.abs(samples[k].u - u); if (d < bd) { bd = d; b = k; } } return b; };
   track.idxOfU = idxOfU;
-  track.boosts = def.boosts.map(b => ({ idx: idxOfU(b.u), off: b.off * def.width / 2 }));
+  track.water = def.water || [];
+  const wet = (x, y) => track.water.some(w => inPoly(x, y, w));
+  samples.forEach(s => {
+    s.tunnel = false;
+    s.water = wet(s.x, s.y) || wet(s.x + s.nx * def.width * 0.6, s.y + s.ny * def.width * 0.6) || wet(s.x - s.nx * def.width * 0.6, s.y - s.ny * def.width * 0.6);
+  });
   track.tunnels = (def.tunnels || []).map(t => ({ a: idxOfU(t.a), b: idxOfU(t.b) }));
-  samples.forEach(s => { s.tunnel = false; });
-  track.tunnels.forEach(t => { for (let i = t.a; i <= t.b; i++) samples[i].tunnel = true; });
+  track.tunnels.forEach(t => { for (let i = t.a; i !== (t.b + 1) % N; i = (i + 1) % N) samples[i].tunnel = true; });
+  // 'covered' = something above the road (tunnel roof or a flyover): used for echo/reverb and decor
+  for (let i = 0; i < N; i++) {
+    const s = samples[i]; s.covered = s.tunnel;
+    if (s.covered) continue;
+    for (let j = 0; j < N; j += 2) {
+      const dj = Math.min(Math.abs(j - i), N - Math.abs(j - i));
+      if (dj > 25 && samples[j].h > s.h + 40 && Math.hypot(samples[j].x - s.x, samples[j].y - s.y) < def.width / 2 + WALL + 25) { s.covered = true; break; }
+    }
+  }
+  const straight = (i, w, lim) => { for (let d = -w; d <= w; d++) if (Math.abs(samples[(i + d + N) % N].curv) > lim) return false; return true; };
+  const pick = (count, start, gap, pred) => {
+    const out = [];
+    for (let k = Math.floor(N * start); k < N + Math.floor(N * start) && out.length < count; k++) {
+      const i = k % N;
+      if (!pred(i)) continue;
+      if (out.some(j => { const d = Math.abs(j - i); return Math.min(d, N - d) < N * gap; })) continue;
+      out.push(i);
+    }
+    return out;
+  };
+  const offs = [0, 0.3, -0.3, 0.15, -0.15];
+  track.boosts = def.boosts ? def.boosts.map(b => ({ idx: idxOfU(b.u), off: b.off * def.width / 2 }))
+    : pick(4, 0.06, 0.18, i => straight(i, 6, 0.2) && !samples[i].tunnel).map((idx, k) => ({ idx, off: offs[k % offs.length] * def.width / 2 }));
+  track.gantryIdx = pick(7, 0.12, 0.09, i => straight(i, 3, 0.3) && samples[i].h < 8 && !samples[i].tunnel && !samples[i].water);
   track.decor = buildDecor(def, track);
   return track;
 }
@@ -174,7 +205,11 @@ function buildDecor(def, T) {
     }
     return Math.sqrt(m);
   };
-  const clear = (x, y, r, gap) => {
+  const W = T.water;
+  const wetD = (x, y) => { let m = 1e18; for (const w of W) { if (inPoly(x, y, w)) return -1; m = Math.min(m, distToPoly(x, y, w)); } return m; };
+  const clear = (x, y, r, gap, inWater) => {
+    const wd = wetD(x, y);
+    if (inWater ? !(wd < 0 && W.some(w => distToPoly(x, y, w) > r + 20)) : (wd < 0 || wd < r + 10)) return false;
     if (minD(x, y) < half + WALL + (gap == null ? 90 : gap) + r) return false;
     for (const it of items) if (Math.hypot(it.x - x, it.y - y) < it.r + r + 14) return false;
     return true;
@@ -189,8 +224,8 @@ function buildDecor(def, T) {
     return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'px' : 'nx') : (dy > 0 ? 'pz' : 'nz');
   };
   const kind = def.decor;
-  const attempts = 5200;
-  for (let k = 0; k < attempts && items.length < 460; k++) {
+  const attempts = 7000;
+  for (let k = 0; k < attempts && items.length < 480; k++) {
     const x = R(b.minX - M, b.maxX + M), y = R(b.minY - M, b.maxY + M);
     if (kind === 'city') {
       const w = R(120, 300), d = R(120, 300), r = Math.hypot(w, d) / 2;
@@ -208,7 +243,7 @@ function buildDecor(def, T) {
       }
       items.push(it);
     } else if (kind === 'harbor') {
-      const roll = rng();
+      const roll = W.length && wetD(x, y) < 0 ? 0.95 : rng() * 0.86;
       if (roll < 0.5) {
         const cols = 3 + Math.floor(rng() * 4), rows = 2 + Math.floor(rng() * 3), tiers = 1 + Math.floor(rng() * 3);
         const rot = rng() < 0.5 ? 0 : Math.PI / 2;
@@ -230,8 +265,8 @@ function buildDecor(def, T) {
         if (!clear(x, y, r, 40)) continue;
         items.push({ t: 'ware', x, y, w, d, hgt: R(90, 150), r, ci: Math.floor(rng() * th.palette.length) });
       } else {
-        const w = R(760, 980), d = R(170, 220), r = Math.hypot(w, d) / 2;
-        if (!clear(x, y, r, 60)) continue;
+        const w = R(620, 900), d = R(150, 210), r = Math.hypot(w, d) / 2;
+        if (!clear(x, y, r, 80, true)) continue;
         items.push({ t: 'ship', x, y, w, d, hgt: R(90, 130), r, rot: rng() < 0.5 ? 0 : Math.PI / 2, ci: Math.floor(rng() * th.palette.length) });
       }
     } else {
