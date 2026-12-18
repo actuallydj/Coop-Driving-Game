@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>I don't think Kay Rottmann can beat me in this game</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <canvas id="hud"></canvas>
+
+  <button id="mute" title="Sound on/off (M)">SOUND: ON</button>
+
+  <section id="screen-title" class="screen active">
+    <h1 class="logo" aria-label="I don't think Kay Rottmann can beat me in this game">
+      <span class="l1">I DON'T THINK</span>
+      <span class="l2 glitch" data-t="KAY ROTTMANN">KAY ROTTMANN</span>
+      <span class="l3">CAN BEAT ME IN THIS GAME</span>
+    </h1>
+    <p class="sub">Cyberpunk street racing. 3 tracks, 5 cars, 4 skins each. Win or lose.</p>
+    <div class="menu">
+      <button class="btn big" id="btn-solo">Solo <small>vs 3 CPU racers</small></button>
+      <button class="btn big" id="btn-duo">2 Players <small>split screen</small></button>
+      <button class="btn ghost" id="btn-reset">Reset best times</button>
+    </div>
+    <div class="controls">
+      <div><b>Player 1</b> W A S D</div>
+      <div><b>Player 2</b> ← ↑ ↓ →</div>
+      <div><b>Solo</b> WASD or arrows</div>
+      <div><b>Pause</b> Esc / P</div>
+    </div>
+  </section>
+
+  <section id="screen-cars" class="screen">
+    <h2 id="cars-title">Choose your car</h2>
+    <div id="cars-rows"></div>
+    <div class="row">
+      <button class="btn ghost" id="cars-back">Back</button>
+      <button class="btn" id="cars-next">Choose track</button>
+    </div>
+  </section>
+
+  <section id="screen-tracks" class="screen">
+    <h2>Choose a track</h2>
+    <div id="track-cards"></div>
+    <div class="row"><button class="btn ghost" id="tracks-back">Back</button></div>
+  </section>
+
+  <section id="screen-pause" class="screen overlay">
+    <h2>Paused</h2>
+    <div class="menu">
+      <button class="btn big" id="pause-resume">Resume</button>
+      <button class="btn" id="pause-restart">Restart race</button>
+      <button class="btn ghost" id="pause-quit">Quit to menu</button>
+    </div>
+  </section>
+
+  <section id="screen-results" class="screen overlay">
+    <h2 id="res-title">VICTORY</h2>
+    <div id="res-sub" class="sub"></div>
+    <table id="res-table"></table>
+    <div class="row">
+      <button class="btn" id="res-again">Race again</button>
+      <button class="btn" id="res-tracks">Change track</button>
+      <button class="btn ghost" id="res-menu">Main menu</button>
+    </div>
+  </section>
+
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/cars.js"></script>
+  <script src="js/cars3d.js"></script>
+  <script src="js/tracks.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world3d.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
